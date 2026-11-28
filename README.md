@@ -1,79 +1,37 @@
+# Part 5 — Payload Encoding
 
-# Synthetic Data Generator (Member 4)
+Encodes Part 4's synthetic data file into channel-safe chunks for
+DNS, ICMP, and HTTPS exfiltration, and decodes it back losslessly.
 
-A Python-based generator that creates 100% synthetic
-test records for isolated academic lab testing.
+## Files
 
-## Features
+| File | Purpose |
+|---|---|
+| encoder.py | 3 encode + 3 decode functions |
+| encoding_spec.md | Design decisions and parameters |
+| overhead_report.md | Measured sizes and packet counts |
+| test_dns.py / test_icmp.py / test_https.py | Round-trip tests |
+| fixtures/ | Part 4 output, fixed as test inputs (see fixtures/README.md) |
 
-- Generates fictional test records using Faker.
-- Supports JSON, CSV, and TXT formats.
-- Supports three dataset sizes.
-- Uses reserved example.test email addresses.
-- Does not collect real personal information.
+## Interface (for Parts 1–3 and Part 7)
 
-## Requirements
+```python
+from encoder import (
+    encode_dns, decode_dns,
+    encode_icmp, decode_icmp,
+    encode_https, decode_https,
+)
 
-Python 3 and Faker.
+raw = open("fixtures/synthetic_small.json", "rb").read()
 
-## Installation
+# DNS: list[str], one FQDN per chunk
+names = encode_dns(raw)
+assert decode_dns(names) == raw
 
-```bash
-python3 -m venv venv
-source venv/bin/activate
-pip install faker
-```
+# ICMP: list[bytes], one payload per chunk
+payloads = encode_icmp(raw)
+assert decode_icmp(payloads) == raw
 
-## Usage
-
-### Generate JSON
-
-```bash
-python3 generate_synthetic_data.py --format json --size small
-```
-
-### Generate CSV
-
-```bash
-python3 generate_synthetic_data.py --format csv --size medium
-```
-
-### Generate TXT
-
-```bash
-python3 generate_synthetic_data.py --format txt --size large
-```
-
-## Dataset Sizes
-
-| Size | Number of Records |
-|---|---:|
-| Small | 20 |
-| Medium | 100 |
-| Large | 500 |
-
-## Custom Record Count
-
-```bash
-python3 generate_synthetic_data.py --format json --count 50
-```
-
-## Output
-
-Generated files are saved in the data/ directory.
-
-Supported formats:
-- JSON
-- CSV
-- TXT
-
-## Security Note
-
-All records are synthetically generated.
-Email addresses use the reserved example.test domain.
-Use the generated data only in the approved isolated lab.
-
-## Team Role
-
-Member 4 - Synthetic Data Generator
-
+# HTTPS: list[dict], one JSON body per chunk
+bodies = encode_https(raw)
+assert decode_https(bodies) == raw
