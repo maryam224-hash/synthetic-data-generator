@@ -1,12 +1,22 @@
+
 # Synthetic Data Generator (Member 4)
 
-Generates 100% fake, synthetic test data — no real personal
-information, no real credentials, no real company data — for the
-channel team (DNS / ICMP / HTTPS) to use in performance and
-traffic-signature testing, strictly inside the isolated lab
-environment.
+A Python-based generator that creates 100% synthetic
+test records for isolated academic lab testing.
+
+## Features
+
+- Generates fictional test records using Faker.
+- Supports JSON, CSV, and TXT formats.
+- Supports three dataset sizes.
+- Uses reserved example.test email addresses.
+- Does not collect real personal information.
 
 ## Requirements
+
+Python 3 and Faker.
+
+## Installation
 
 ```bash
 python3 -m venv venv
@@ -16,35 +26,54 @@ pip install faker
 
 ## Usage
 
+### Generate JSON
+
 ```bash
-# JSON file with 20 fake records, small size
-python3 generate_synthetic_data.py --format json --size small --count 20 --out data/
-
-# Medium-sized CSV file
-python3 generate_synthetic_data.py --format csv --size medium --count 50 --out data/
-
-# Large text blob (useful for volume/throughput testing)
-python3 generate_synthetic_data.py --format txt --size large --out data/
+python3 generate_synthetic_data.py --format json --size small
 ```
 
-## Options
+### Generate CSV
 
-| Option | Values | Description |
-|---|---|---|
-| `--format` | json / csv / txt | Output file format |
-| `--size` | small / medium / large | ~64B / ~1KB / ~64KB |
-| `--count` | number | Number of records (json/csv only) |
-| `--out` | path | Output directory |
+```bash
+python3 generate_synthetic_data.py --format csv --size medium
+```
 
-## Handoff
+### Generate TXT
 
-Generated files land in the `data/` folder and are handed off directly to:
-- **DNS / ICMP / HTTPS channel authors** (Members 1, 2, 3) to use as test payloads
-- **Payload Encoding author** (Member 5) afterward, for encoding
-- **Traffic Analysis & Documentation** (Member 6), to document the traffic signature
+```bash
+python3 generate_synthetic_data.py --format txt --size large
+```
 
-## Security note
+## Dataset Sizes
 
-All data here is fully generated via the `faker` library and contains
-no real information whatsoever. Use is restricted to the isolated lab
-environment, after the supervisor has signed off on the project's scope
+| Size | Number of Records |
+|---|---:|
+| Small | 20 |
+| Medium | 100 |
+| Large | 500 |
+
+## Custom Record Count
+
+```bash
+python3 generate_synthetic_data.py --format json --count 50
+```
+
+## Output
+
+Generated files are saved in the data/ directory.
+
+Supported formats:
+- JSON
+- CSV
+- TXT
+
+## Security Note
+
+All records are synthetically generated.
+Email addresses use the reserved example.test domain.
+Use the generated data only in the approved isolated lab.
+
+## Team Role
+
+Member 4 - Synthetic Data Generator
+
