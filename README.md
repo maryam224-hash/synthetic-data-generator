@@ -35,3 +35,11 @@ assert decode_icmp(payloads) == raw
 # HTTPS: list[dict], one JSON body per chunk
 bodies = encode_https(raw)
 assert decode_https(bodies) == raw
+
+## Traffic Analysis & Documentation
+
+Traffic analysis scripts, packet captures, and documentation are organized under `traffic-analysis/` alongside channel capture files:
+
+- `traffic-analysis/docs/traffic_analysis_report.md`: Analysis findings and documentation across channels.
+- `traffic-analysis/scripts/analyze_dns.py`, `analyze_https.py`, `analyze_icmp.py`, `run_https_beacon.py`: Channel traffic analysis and beacon simulation scripts.
+- Capture files: `dns_channel.pcap`, `https_channel/https_channel.pcapng`, and `icmp_channel/icmp_channel.pcap`.
