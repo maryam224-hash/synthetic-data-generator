@@ -2,6 +2,7 @@ import json
 import time
 import requests
 import sys
+from pathlib import Path
 sys.path.append('..')  # عشان نقدر نستورد الـ encoder من الفولدر الأساسي
 
 from encoder import encode_https
@@ -9,10 +10,10 @@ from encoder import encode_https
 SERVER_URL = "http://127.0.0.1:8443"
 
 def main():
-    # هنا بنحط بيانات وهمية (synthetic) كمثال، لحد ما ناخد الملف الحقيقي من ممبر 4
-    fake_data = b"This is synthetic test data for the HTTPS covert channel demo."
+    raw = Path("fixtures/synthetic_small.json").read_bytes()
+    assert b"SYNTHETIC-TEST-DATA-ONLY" in raw, "Refusing non-synthetic input"
 
-    chunks = encode_https(fake_data)
+    chunks = encode_https(raw)
     print(f"[*] هنبعت {len(chunks)} chunk")
 
     for i, chunk in enumerate(chunks):
