@@ -1,21 +1,19 @@
 from pathlib import Path
 from encoder import encode_dns, decode_dns
 
-raw = Path("fixtures/synthetic_small.json").read_bytes()
+for fname in ["synthetic_small.json", "synthetic_small.csv", "synthetic_small.txt"]:
+    raw = Path(f"fixtures/{fname}").read_bytes()
+    names = encode_dns(raw, seed=42)
 
-names = encode_dns(raw)
-print(f"raw bytes    : {len(raw)}")
-print(f"query names  : {len(names)}")
-print(f"first name   : {names[0]}")
-print(f"last name    : {names[-1]}")
+    recovered = decode_dns(names)
+    assert recovered == raw, f"round-trip FAILED for {fname}"
 
-# Round-trip check
-recovered = decode_dns(names)
-assert recovered == raw, "DECODED OUTPUT DOES NOT MATCH ORIGINAL"
-print("round-trip OK: decoded == original")
+    for n in names:
+        for label in n.split("."):
+            assert len(label) <= 63, f"label too long: {label}"
 
-# Sanity: every label ≤ 63
-for n in names:
-    for label in n.split("."):
-        assert len(label) <= 63, f"label too long: {label}"
-print("all labels ≤ 63 OK")
+    sizes = sorted({len(n.split(".")[3]) for n in names})
+    print(f"{fname:24}  raw={len(raw):5}B  queries={len(names):3}  "
+          f"unique-label-lens={len(sizes)}")
+
+print("DNS round-trip OK with variable chunk sizes")
