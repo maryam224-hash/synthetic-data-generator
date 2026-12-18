@@ -1,20 +1,40 @@
 import base64
+import random
+import secrets
 import json
 from pathlib import Path
 
-# ── DNS parameters ──
-DNS_CHUNK = 30               # raw bytes per chunk → 48 base32 chars
+
+CHUNK_RANGES = {
+    "dns":   (20, 30),
+    "icmp":  (300, 600),
+    "https": (800, 1200),
+}
+
+
+def _default_sid() -> str:
+    """Random 4-hex-char session id, e.g. 'a3f1'."""
+    return secrets.token_hex(2)
+
+
+def _chunk_sizes(data: bytes, channel: str, rng: random.Random) -> list[bytes]:
+    """Split data into random-sized chunks within the channel's range."""
+    lo, hi = CHUNK_RANGES[channel]
+    out, i = [], 0
+    while i < len(data):
+        size = rng.randint(lo, hi)
+        out.append(data[i:i + size])
+        i += size
+    return out or [b""]
+
+# ── DNS parameters ──             # raw bytes per chunk → 48 base32 chars
 DNS_DOMAIN = "exfil.test"    # static suffix (never resolved)
 
 
-def encode_dns(data: bytes, sid: str = "t01") -> list[str]:
-    """Split bytes into chunks, return one FQDN per chunk."""
-    # 1. Slice into 30-byte pieces
-    chunks = [data[i:i + DNS_CHUNK] for i in range(0, len(data), DNS_CHUNK)]
-    if not chunks:
-        chunks = [b""]       # handle empty input → one empty chunk
-
-    # 2. Build one FQDN per chunk
+def encode_dns(data: bytes, sid: str | None = None, seed: int | None = None) -> list[str]:
+    rng = random.Random(seed)
+    sid = sid or _default_sid()
+    chunks = _chunk_sizes(data, "dns", rng)
     names = []
     for seq, chunk in enumerate(chunks, start=1):
         b32 = base64.b32encode(chunk).decode("ascii").rstrip("=")
@@ -36,15 +56,12 @@ def decode_dns(names: list[str]) -> bytes:
     return b"".join(parts)
 
 # ── ICMP parameters ──
-ICMP_CHUNK = 500
 
 
-def encode_icmp(data: bytes, sid: str = "t01") -> list[bytes]:
-    """Split bytes into chunks, prepend a small header, Base64url the data."""
-    chunks = [data[i:i + ICMP_CHUNK] for i in range(0, len(data), ICMP_CHUNK)]
-    if not chunks:
-        chunks = [b""]
-
+def encode_icmp(data: bytes, sid: str | None = None, seed: int | None = None) -> list[bytes]:
+    rng = random.Random(seed)
+    sid = sid or _default_sid()
+    chunks = _chunk_sizes(data, "icmp", rng)
     total = len(chunks)
     out = []
     for seq, chunk in enumerate(chunks, start=1):
@@ -72,15 +89,12 @@ def decode_icmp(chunks: list[bytes]) -> bytes:
     return b"".join(parts)
 
 # ── HTTPS parameters ──
-HTTPS_CHUNK = 1024
 
 
-def encode_https(data: bytes, sid: str = "t01") -> list[dict]:
-    """Split bytes into chunks, return one JSON body per chunk."""
-    chunks = [data[i:i + HTTPS_CHUNK] for i in range(0, len(data), HTTPS_CHUNK)]
-    if not chunks:
-        chunks = [b""]
-
+def encode_https(data: bytes, sid: str | None = None, seed: int | None = None) -> list[dict]:
+    rng = random.Random(seed)
+    sid = sid or _default_sid()
+    chunks = _chunk_sizes(data, "https", rng)
     total = len(chunks)
     return [
         {
