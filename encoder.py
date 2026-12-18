@@ -28,30 +28,42 @@ def _chunk_sizes(data: bytes, channel: str, rng: random.Random) -> list[bytes]:
     return out or [b""]
 
 # ── DNS parameters ──             # raw bytes per chunk → 48 base32 chars
-DNS_DOMAIN = "exfil.test"    # static suffix (never resolved)
+DNS_DOMAINS = [
+    "exfil.test",
+    "cdn-sync.test",
+    "update-check.test",
+    "metrics-collect.test",
+    "telemetry.test",
+]   # static suffix (never resolved)
 
 
 def encode_dns(data: bytes, sid: str | None = None, seed: int | None = None) -> list[str]:
     rng = random.Random(seed)
     sid = sid or _default_sid()
+    domain = rng.choice(DNS_DOMAINS)
     chunks = _chunk_sizes(data, "dns", rng)
     names = []
     for seq, chunk in enumerate(chunks, start=1):
         b32 = base64.b32encode(chunk).decode("ascii").rstrip("=")
-        names.append(f"{seq}.{sid}.v1.{b32}.{DNS_DOMAIN}")
+        # Randomly split the payload into 1 or 2 labels
+        if len(b32) > 30 and rng.random() < 0.5:
+            mid = len(b32) // 2
+            payload = b32[:mid] + "." + b32[mid:]
+        else:
+            payload = b32
+        names.append(f"{seq}.{sid}.v1.{payload}.{domain}")
     return names
 
 
 def decode_dns(names: list[str]) -> bytes:
-    """Reverse of encode_dns. Order-independent: sorts by seq label."""
-    # 1. Sort so chunks are concatenated in original order
     ordered = sorted(names, key=lambda n: int(n.split(".")[0]))
-
-    # 2. Extract base32 label (index 3), decode, concatenate
     parts = []
     for name in ordered:
-        b32 = name.split(".")[3]
-        padding = "=" * (-len(b32) % 8)      # re-add stripped padding
+        labels = name.split(".")
+        # labels = [seq, sid, v1, ...payload labels..., domain, tld]
+        payload_labels = labels[3:-2]          # drop first 3 and last 2
+        b32 = "".join(payload_labels)
+        padding = "=" * (-len(b32) % 8)
         parts.append(base64.b32decode(b32 + padding))
     return b"".join(parts)
 
